@@ -1,0 +1,46 @@
+import socket
+import csv
+from datetime import datetime
+
+HOST = "0.0.0.0"
+PORT = 5000
+
+# Abre (ou cria) um arquivo CSV e já escreve o cabeçalho se o arquivo estiver vazio
+csv_file = open("dados_vogi.csv", "a", newline="")
+csv_writer = csv.writer(csv_file)
+
+# Escreve cabeçalho apenas se o arquivo estiver vazio
+if csv_file.tell() == 0:
+    csv_writer.writerow(["Timestamp", "Força_flexão_perna", "Ângulo_joelho_graus"])
+
+server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+server.bind((HOST, PORT))
+server.listen()
+
+print("Aguardando conexão da ESP...")
+conn, addr = server.accept()
+print("Conectado por:", addr)
+
+while True:
+    data = conn.recv(1024).decode().strip()
+
+    if not data:
+        continue
+
+    parts = data.split(",")
+
+    if len(parts) == 2:
+        weight, pitch = parts
+
+        # Timestamp bonitinho
+        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        # Salva no CSV
+        csv_writer.writerow([timestamp, weight, pitch])
+        csv_file.flush()  # garante que grava mesmo sem fechar o programa
+
+        # Mostra no terminal
+        print(f"{timestamp} | Força_flexão_perna: {weight} N | Ângulo_joelho_graus: {pitch}°")
+
+    else:
+        print("⚠ Linha ignorada (formato errado):", data)
