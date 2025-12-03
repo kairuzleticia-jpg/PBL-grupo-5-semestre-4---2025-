@@ -1,0 +1,97 @@
+#define BLYNK_TEMPLATE_ID "TMPL2DHViz2dj"
+#define BLYNK_TEMPLATE_NAME "PHISIO IMU"
+#define BLYNK_AUTH_TOKEN "AZZT7kUvH2xWNheWlvp-acJLkUMII6rG"
+#define BLYNK_PRINT Serial
+
+#include <WiFi.h>
+#include <BlynkSimpleEsp32.h>
+#include "HX711.h"
+#include <Wire.h>
+#include <FastIMU.h>
+#include <MadgwickAHRS.h>
+
+#define DOUT 2
+#define CLK  4
+#define I2C_SDA 21
+#define I2C_SCL 22
+
+HX711 scale(DOUT, CLK);
+MPU6500 imu;
+Madgwick filter;
+calData calib = {0};
+WiFiClient client;
+
+char ssid[] = "Einstein_Guest";     
+char pass[] = "";    
+
+#define SERVER_IP "192.168.15.55"
+#define SERVER_PORT 5000
+
+float weight = 0;
+float calibration_factor = 850000; // SEU VALOR
+unsigned long lastSend = 0;
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println("Inicializando sistema...");
+
+  Blynk.begin(BLYNK_AUTH_TOKEN, ssid, pass, "blynk.cloud", 80);
+  Serial.println("WiFi conectado!");
+
+  scale.set_scale();
+  scale.tare();
+  Serial.print("Zero factor: ");
+  Serial.println(scale.read_average());
+
+  Wire.begin(I2C_SDA, I2C_SCL);
+  Serial.println("Inicializando MPU6500...");
+  if (imu.init(calib, 0x68) != 0) {
+    Serial.println("ERRO ao inicializar MPU6500!");
+    while(1);
+  }
+  filter.begin(100);
+  Serial.println("MPU6500 pronto!");
+
+  Serial.println("Conectando ao servidor Python...");
+  while (!client.connect(SERVER_IP, SERVER_PORT)) {
+    Serial.println("Tentando conectar...");
+    delay(1000);
+  }
+  Serial.println("Conectado ao Python!");
+}
+
+void loop() {
+  Blynk.run();
+  measureAndSend();
+}
+
+void measureAndSend() {
+  scale.set_scale(calibration_factor);
+  weight = scale.get_units(1);
+
+  Blynk.virtualWrite(V0, weight);
+
+  imu.update();
+  AccelData accel;
+  GyroData gyro;
+  imu.getAccel(&accel);
+  imu.getGyro(&gyro);
+
+  filter.updateIMU(gyro.gyroX, gyro.gyroY, gyro.gyroZ,
+                   accel.accelX, accel.accelY, accel.accelZ);
+
+  float pitch = filter.getPitch();
+  Blynk.virtualWrite(V2, pitch);
+
+  Serial.print("Peso: ");
+  Serial.print(weight);
+  Serial.print(" kg | Pitch: ");
+  Serial.println(pitch, 2);
+
+  if (millis() - lastSend > 200) {
+    if (client.connected()) {
+      client.print(String(weight) + "," + String(pitch) + "\n");
+    }
+    lastSend = millis();
+  }
+}
