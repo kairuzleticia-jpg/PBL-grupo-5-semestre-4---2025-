@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>{% block title %}PhisioLab – Análise de Marcha{% endblock %}</title>
+
+  <!-- Ícones -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Sharp" rel="stylesheet">
+
+  <!-- CSS principal -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="logo-circle">G</span>
+        <div>
+          <h2 class="brand-title">PhisioLab<span class="danger">Lab</span></h2>
+          <p class="brand-subtitle">Análise de marcha</p>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <a href="{{ url_for('dashboard') }}" class="nav-item active">
+          <span class="material-icons-sharp">analytics</span>
+          <span>Dashboard</span>
+        </a>
+        <div class="nav-section-title">Sessões</div>
+        <button class="nav-item nav-item-ghost" type="button" disabled>
+          <span class="material-icons-sharp">history</span>
+          <span>Histórico (em breve)</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <p class="small-muted">
+          Ferramenta acadêmica para apoio ao acompanhamento clínico.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="topbar">
+        <h1>{% block header %}Painel de análise de marcha{% endblock %}</h1>
+        <div class="user-pill">
+          <span class="avatar-circle">M</span>
+          <div class="user-text">
+            <span class="user-name">Médico(a) / Fisioterapeuta</span>
+            <span class="user-role">Modo demonstração</span>
+          </div>
+        </div>
+      </header>
+
+      <section class="content">
+        {% block content %}{% endblock %}
+      </section>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

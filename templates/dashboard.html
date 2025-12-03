@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard – PhisioLabLab{% endblock %}
+{% block header %}Painel de análise de marcha{% endblock %}
+
+{% block content %}
+
+<div class="grid grid-3">
+  <!-- ===================== CARD UPLOAD ===================== -->
+  <section class="card">
+    <h2>Carregar CSV de marcha</h2>
+    <p class="muted">
+      Envie um arquivo <strong>.csv</strong> contendo dados de marcha. 
+      O sistema aceita dois modelos de colunas:
+    </p>
+
+    <ul class="muted">
+      <li>
+        <strong>Força (N)</strong> + <strong>Angulacao_joelho</strong>
+      </li>
+      <li>
+        <strong>Forca_flexao_perna</strong> + <strong>Angulo_joelho_graus</strong>
+      </li>
+    </ul>
+
+    <form method="post" enctype="multipart/form-data" class="upload-form">
+      <label class="file-input">
+        <span class="material-icons-sharp">upload_file</span>
+        <span>Selecionar arquivo CSV</span>
+        <input type="file" name="file" accept=".csv" required>
+      </label>
+
+      <button type="submit" class="btn-primary">
+        <span class="material-icons-sharp">analytics</span>
+        <span>Processar dados</span>
+      </button>
+    </form>
+
+    {% if error %}
+      <p class="error-text">{{ error }}</p>
+    {% elif msg_success %}
+      <p class="hint-text" style="color:#15803d; font-weight:600;">
+        {{ msg_success }}
+      </p>
+    {% else %}
+      <p class="hint-text">
+        Dica: use dados de uma sessão de marcha em esteira ou caminhada.
+      </p>
+    {% endif %}
+  </section>
+
+  <!-- ===================== CARD RESUMO ===================== -->
+  <section class="card">
+    <h2>Resumo da sessão</h2>
+    {% if stats %}
+      <div class="stats-grid">
+        <div class="stat">
+          <span class="label">Amostras</span>
+          <span class="value">{{ stats.n_samples }}</span>
+          <span class="sub">pontos coletados</span>
+        </div>
+        <div class="stat">
+          <span class="label">Frequência de amostragem</span>
+          <span class="value">{{ stats.fs | round(2) }} Hz</span>
+          <span class="sub">estimada</span>
+        </div>
+        <div class="stat">
+          <span class="label">Passos detectados</span>
+          <span class="value">{{ stats.num_steps }}</span>
+          <span class="sub">detectados por picos</span>
+        </div>
+      </div>
+    {% else %}
+      <p class="muted">Nenhum dado carregado ainda.</p>
+      <p class="muted small">
+        Após o upload do CSV, você verá aqui as métricas gerais da sessão
+        para apoiar o acompanhamento clínico.
+      </p>
+    {% endif %}
+  </section>
+
+  <!-- ===================== CARD INDICADORES ===================== -->
+  <section class="card">
+    <h2>Indicadores</h2>
+    {% if stats %}
+      <ul class="metrics-list">
+        <li>
+          <span class="label">Força média (flexão perna)</span>
+          <span class="value">{{ stats.force_mean | round(2) }}</span>
+        </li>
+        <li>
+          <span class="label">Força máx / mín</span>
+          <span class="value">
+            {{ stats.force_max | round(2) }} / {{ stats.force_min | round(2) }}
+          </span>
+        </li>
+        <li>
+          <span class="label">Ângulo médio do joelho</span>
+          <span class="value">{{ stats.ankle_mean | round(2) }}</span>
+        </li>
+        <li>
+          <span class="label">Ângulo máx / mín (joelho)</span>
+          <span class="value">
+            {{ stats.ankle_max | round(2) }} / {{ stats.ankle_min | round(2) }}
+          </span>
+        </li>
+      </ul>
+    {% else %}
+      <p class="muted">
+        Os indicadores serão exibidos após o processamento do CSV.
+      </p>
+    {% endif %}
+  </section>
+</div>
+
+{% if plots %}
+  <div class="grid grid-2 graphs-section">
+    <!-- ===================== GRAF 1 – TEMPO ===================== -->
+    <section class="card">
+      <h2>Sinais filtrados no tempo</h2>
+      <p class="muted small">
+        Força de flexão da perna e ângulo do joelho após pré-processamento
+        (detrend + Savitzky–Golay + Butterworth).
+      </p>
+      <img
+        src="data:image/png;base64,{{ plots.time_domain }}"
+        alt="Sinais filtrados no tempo"
+        class="graph-img"
+      >
+    </section>
+
+    <!-- ===================== GRAF 2 – FFT ===================== -->
+    <section class="card">
+      <h2>Espectro de Frequência (FFT)</h2>
+      <p class="muted small">
+        Identificação das componentes rítmicas da marcha a partir da força
+        de flexão da perna e do ângulo do joelho.
+      </p>
+      <img
+        src="data:image/png;base64,{{ plots.fft }}"
+        alt="FFT dos sinais"
+        class="graph-img"
+      >
+    </section>
+  </div>
+{% endif %}
+
+{% endblock %}
+
